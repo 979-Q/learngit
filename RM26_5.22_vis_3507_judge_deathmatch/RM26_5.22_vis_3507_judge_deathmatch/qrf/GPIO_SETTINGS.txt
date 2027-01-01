@@ -1,0 +1,19 @@
+
+
+
+
+
+little-light-door:  vcc (C11, MISO)     gnd (black)     exti_signal(C10, CLK)
+light-door: exti_signal(A0   pin)
+
+front_safety: safety_signal_output(A02  pin)     safety_signal_input(E09   pin)
+back_safety: safety_signal_output(E13   pin)     safety_signal_input(E14   ex_pin)
+
+6020_can:under     2006_can:up
+bow_485:front       yaw_485:back
+
+front_safety_lightdoor: GPIO_INPUT(D14  uart9_rx)   3.3(D15    uart9_tx) 
+
+
+
+period of tim24 has manually changed, careful with regenerating bu cubemx
