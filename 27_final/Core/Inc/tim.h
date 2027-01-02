@@ -45,8 +45,6 @@ extern TIM_HandleTypeDef htim24;
 void MX_TIM1_Init(void);
 void MX_TIM23_Init(void);
 void MX_TIM24_Init(void);
-void clock_on(uint8_t who);
-void engage_clock_on(void);
 
 /* USER CODE BEGIN Prototypes */
 

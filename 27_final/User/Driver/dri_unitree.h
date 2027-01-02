@@ -144,6 +144,7 @@ typedef struct
     float degree_angle;
     uint16_t rx_len;
     uint16_t recv_first_flag;
+    volatile uint8_t dma_rx_active;
 } UnitreeMotor;
 
 extern UnitreeMotor yaw;

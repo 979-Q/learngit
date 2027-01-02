@@ -243,8 +243,8 @@ void Bow_TaskRun(void *argument)
 
 const float grab_angle = -8.000f;
 const float original_angle = -5.400f;
-const float front_safety_angle = -25.000f;
-const float back_safety_angle = -4.000f;
+const float back_safety_angle = -25.000f;
+const float front_safety_angle = -4.000f;
 const float mark1 = -14.400f;
 const float mark2 = -14.400f;
 const float mark3 = -14.400f;
@@ -309,18 +309,21 @@ static float Dart_SelectMarkAngle(uint8_t dart_number)
 
 static void BOW_CheckSafetyAngle(void)
 {
-    /* Safety is based on the measured bow angle.  Until a fresh feedback
-       frame arrives there is no reliable angle to classify. */
-    if (!motor_BOW.motor_recv.valid) return;
-    const float angle = motor_BOW.motor_recv.Pos;
+    /* The rear limit is an OR condition: either the measured angle reaches
+       the rear threshold or the PE14 limit switch is active. */
+    const bool rear_limit_active =
+        (HAL_GPIO_ReadPin(GPIOE, GPIO_PIN_14) == GPIO_PIN_SET);
+    const bool angle_valid = (motor_BOW.motor_recv.valid != 0U);
+    const float angle = angle_valid ? motor_BOW.motor_recv.Pos
+                                    : motor_BOW.Target_angle;
 
-    if (angle <= front_safety_angle)
+    if (angle_valid && angle <= front_safety_angle)
     {
         BOW_SAFETY = UNSAFE;
         UNSAFE_Type = UNSAFE_FRONT;
         unsafe_flag_angle = angle;
     }
-    else if (angle >= back_safety_angle)
+    else if (rear_limit_active || (angle_valid && angle >= back_safety_angle))
     {
         BOW_SAFETY = UNSAFE;
         UNSAFE_Type = UNSAFE_BACK;

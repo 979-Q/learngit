@@ -19,10 +19,6 @@
 /* USER CODE END Header */
 /* Includes ------------------------------------------------------------------*/
 #include "fdcan.h"
-#include "dri_dm.h"
-#include "dri_dj.h"
-
-extern uint16_t motor_2006_dead_counter;
 
 /* USER CODE BEGIN 0 */
 

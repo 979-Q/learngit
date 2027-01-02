@@ -20,12 +20,6 @@
 /* Includes ------------------------------------------------------------------*/
 #include "main.h"
 #include "stm32h7xx_it.h"
-#include "dri_unitree.h"
-#include "usart.h"
-#include "bow.h"
-
-extern uint8_t light_door_cmd;
-extern uint8_t first_dis_engage_flag;
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 /* USER CODE END Includes */
@@ -71,7 +65,10 @@ extern DMA_HandleTypeDef hdma_uart5_rx;
 extern DMA_HandleTypeDef hdma_usart1_rx;
 extern DMA_HandleTypeDef hdma_usart2_rx;
 extern DMA_HandleTypeDef hdma_usart2_tx;
+extern DMA_HandleTypeDef hdma_usart3_rx;
+extern DMA_HandleTypeDef hdma_usart3_tx;
 extern UART_HandleTypeDef huart2;
+extern UART_HandleTypeDef huart3;
 extern TIM_HandleTypeDef htim8;
 
 /* USER CODE BEGIN EV */
@@ -220,6 +217,20 @@ void DMA1_Stream2_IRQHandler(void)
 }
 
 /**
+  * @brief This function handles DMA1 stream3 global interrupt.
+  */
+void DMA1_Stream3_IRQHandler(void)
+{
+  /* USER CODE BEGIN DMA1_Stream3_IRQn 0 */
+
+  /* USER CODE END DMA1_Stream3_IRQn 0 */
+  HAL_DMA_IRQHandler(&hdma_usart3_rx);
+  /* USER CODE BEGIN DMA1_Stream3_IRQn 1 */
+
+  /* USER CODE END DMA1_Stream3_IRQn 1 */
+}
+
+/**
   * @brief This function handles DMA1 stream4 global interrupt.
   */
 void DMA1_Stream4_IRQHandler(void)
@@ -227,10 +238,24 @@ void DMA1_Stream4_IRQHandler(void)
   /* USER CODE BEGIN DMA1_Stream4_IRQn 0 */
 
   /* USER CODE END DMA1_Stream4_IRQn 0 */
-  HAL_DMA_IRQHandler(&hdma_uart5_rx);
+  HAL_DMA_IRQHandler(&hdma_usart3_tx);
   /* USER CODE BEGIN DMA1_Stream4_IRQn 1 */
 
   /* USER CODE END DMA1_Stream4_IRQn 1 */
+}
+
+/**
+  * @brief This function handles DMA1 stream5 global interrupt.
+  */
+void DMA1_Stream5_IRQHandler(void)
+{
+  /* USER CODE BEGIN DMA1_Stream5_IRQn 0 */
+
+  /* USER CODE END DMA1_Stream5_IRQn 0 */
+  HAL_DMA_IRQHandler(&hdma_uart5_rx);
+  /* USER CODE BEGIN DMA1_Stream5_IRQn 1 */
+
+  /* USER CODE END DMA1_Stream5_IRQn 1 */
 }
 
 /**
@@ -304,15 +329,6 @@ void TIM1_UP_IRQHandler(void)
 }
 
 /**
-  * @brief This function handles USART1 global interrupt.
-  */
-void USART1_IRQHandler(void)
-{
-  USART1_Receive();
-  HAL_UART_IRQHandler(&huart1);
-}
-
-/**
   * @brief This function handles USART2 global interrupt.
   */
 void USART2_IRQHandler(void)
@@ -327,20 +343,17 @@ void USART2_IRQHandler(void)
 }
 
 /**
-  * @brief This function handles UART5 global interrupt.
+  * @brief This function handles USART3 global interrupt.
   */
-void UART5_IRQHandler(void)
+void USART3_IRQHandler(void)
 {
-  USART5_Receive();
-  HAL_UART_IRQHandler(&huart5);
-}
+  /* USER CODE BEGIN USART3_IRQn 0 */
 
-/**
-  * @brief This function handles EXTI line[15:10] interrupts.
-  */
-void EXTI15_10_IRQHandler(void)
-{
-  HAL_GPIO_EXTI_IRQHandler(GPIO_PIN_10);
+  /* USER CODE END USART3_IRQn 0 */
+  HAL_UART_IRQHandler(&huart3);
+  /* USER CODE BEGIN USART3_IRQn 1 */
+
+  /* USER CODE END USART3_IRQn 1 */
 }
 
 /**
@@ -402,20 +415,31 @@ void TIM24_IRQHandler(void)
 /* USER CODE BEGIN 1 */
 void HAL_UARTEx_RxEventCallback(UART_HandleTypeDef *huart, uint16_t Size) 
 {
-  if(huart -> Instance == USART2)
+  if(huart -> Instance == USART2 || huart -> Instance == USART3)
   {
     uint8_t *rp = (uint8_t *)&yaw.motor_recv.ServoData;
-    if(rp[0] == 0xFE && rp[1] == 0xEE)
+    yaw.dma_rx_active = 0U;
+    if(Size >= 2U && rp[0] == 0xFE && rp[1] == 0xEE)
     {
-  	  Unitree_Motor_Update(&yaw, (uint8_t *)&yaw.motor_recv.ServoData.head);
+	  Unitree_Motor_Update(&yaw, (uint8_t *)&yaw.motor_recv.ServoData.head);
     
     }
 
-  	if(rp[1] == 0xFE && rp[2] == 0xEE)
+	if(Size >= 3U && rp[1] == 0xFE && rp[2] == 0xEE)
     {
-  	  Unitree_Motor_Update(&yaw, (uint8_t *)&yaw.motor_recv.ServoData.head);
+	  Unitree_Motor_Update(&yaw, (uint8_t *)&yaw.motor_recv.ServoData.head);
     
     }				
+	if (huart->Instance == USART3)
+	{
+		(void)HAL_UARTEx_ReceiveToIdle_DMA(
+				huart,
+				(uint8_t *)&yaw.motor_recv.ServoData,
+				sizeof(yaw.motor_recv.ServoData));
+		yaw.dma_rx_active = 1U;
+		if (huart->hdmarx != 0)
+			__HAL_DMA_DISABLE_IT(huart->hdmarx, DMA_IT_HT);
+	}
   }
 }
 

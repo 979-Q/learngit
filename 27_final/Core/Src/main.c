@@ -27,12 +27,6 @@
 #include "usart.h"
 #include "usb_device.h"
 #include "gpio.h"
-#include "dri_unitree.h"
-#include "bow.h"
-#include "dwt.h"
-#include "judge.h"
-
-extern uint8_t exti_cmd;
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
@@ -115,13 +109,9 @@ int main(void)
   MX_USART1_UART_Init();
   MX_USART2_UART_Init();
   MX_CRC_Init();
-  USART5_Init();
-  USART1_Init();
-  /* The referee receiver enqueues bytes before the Judge task starts. */
-  initArray(&P_stJudgeDataArrayListBuff, 200);
-  DWT_Init(480);
+  MX_USART3_UART_Init();
   /* USER CODE BEGIN 2 */
-  Unitree_Motor_Init(&yaw, &huart2, 05, 10, 0);
+  Unitree_Motor_Init(&yaw, &huart3, 05, 10, 0);
   /* USER CODE END 2 */
 
   /* Init scheduler */

@@ -39,6 +39,7 @@ void Unitree_Motor_Init(UnitreeMotor *_motor, UART_HandleTypeDef *_p_huart, uint
 	_motor -> id = id;
 	_motor -> mode = _mode;
 	_motor -> ang_bias_ = _ang_bias;
+	_motor -> dma_rx_active = 0U;
 	
 	if(_motor -> huart ->Instance == USART3)
 	{
@@ -130,6 +131,31 @@ void Unitree_Motor_Cmd(UnitreeMotor *_motor)
 {	
 	if (_motor == 0 || _motor->huart == 0) return;
 	Unitree_Motor_SendData(_motor);
+
+	/* Yaw is on USART3.  Keep its request/response traffic entirely on
+	   DMA1 stream 3 (RX) and stream 4 (TX); USART2 retains the legacy
+	   blocking path for any other Unitree device. */
+	if (_motor->huart->Instance == USART3)
+	{
+		if (_motor->dma_rx_active == 0U)
+		{
+			if (HAL_UARTEx_ReceiveToIdle_DMA(
+					_motor->huart,
+					(uint8_t *)&_motor->motor_recv.ServoData,
+					sizeof(_motor->motor_recv.ServoData)) == HAL_OK)
+			{
+				_motor->dma_rx_active = 1U;
+				if (_motor->huart->hdmarx != 0)
+					__HAL_DMA_DISABLE_IT(_motor->huart->hdmarx, DMA_IT_HT);
+			}
+		}
+		(void)HAL_UART_Transmit_DMA(
+			_motor->huart,
+			(uint8_t *)&_motor->motor_send.ComData,
+			sizeof(_motor->motor_send.ComData));
+		return;
+	}
+
 	HAL_UART_AbortReceive(_motor->huart);
 	__HAL_UART_CLEAR_FLAG(_motor->huart, 
 	UART_FLAG_RXNE | UART_FLAG_TC | UART_FLAG_FE | 
@@ -150,6 +176,20 @@ void Unitree_Motor_Cmd(UnitreeMotor *_motor)
 void Unitree_Motor_Rece(UnitreeMotor *_motor)
 {
     if (_motor == 0 || _motor->huart == 0) return;
+	if (_motor->huart->Instance == USART3)
+	{
+		if (_motor->dma_rx_active == 0U &&
+			HAL_UARTEx_ReceiveToIdle_DMA(
+					_motor->huart,
+					(uint8_t *)&_motor->motor_recv.ServoData,
+					sizeof(_motor->motor_recv.ServoData)) == HAL_OK)
+		{
+			_motor->dma_rx_active = 1U;
+			if (_motor->huart->hdmarx != 0)
+				__HAL_DMA_DISABLE_IT(_motor->huart->hdmarx, DMA_IT_HT);
+		}
+		return;
+	}
     HAL_UARTEx_ReceiveToIdle(_motor->huart,
         (uint8_t *)&_motor->motor_recv.ServoData,
         sizeof(_motor->motor_recv.ServoData), &_motor->rx_len, 5);

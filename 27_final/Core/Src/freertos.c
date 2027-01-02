@@ -23,11 +23,6 @@
 #include "main.h"
 #include "FreeRTOS.h"
 #include "cmsis_os2.h"
-#include "app_dm.h"
-#include "bow.h"
-#include "judge.h"
-#include "dri_dj.h"
-#include "miniPC.h"
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
@@ -90,7 +85,7 @@ const osThreadAttr_t Judge_attributes = {
 void StartDefaultTask(void *argument);
 void Bow_Task(void *argument);
 void Reload_Task(void *argument);
-void Judge_Thread(void *argument);
+void Judge_Task(void *argument);
 
 extern void MX_USB_DEVICE_Init(void);
 void MX_FREERTOS_Init(void); /* (MISRA C 2004 rule 8.1) */
@@ -134,7 +129,7 @@ void MX_FREERTOS_Init(void) {
   ReloadHandle = osThreadNew(Reload_Task, NULL, &Reload_attributes);
 
   /* creation of Judge */
-  JudgeHandle = osThreadNew(Judge_Thread, NULL, &Judge_attributes);
+  JudgeHandle = osThreadNew(Judge_Task, NULL, &Judge_attributes);
 
   /* USER CODE BEGIN RTOS_THREADS */
   /* add threads, ... */
@@ -183,7 +178,13 @@ void StartDefaultTask(void *argument)
 /* USER CODE END Header_Bow_Task */
 void Bow_Task(void *argument)
 {
-  BOW_FullAuto(argument);
+  /* USER CODE BEGIN Bow_Task */
+  /* Infinite loop */
+  for(;;)
+  {
+    osDelay(1);
+  }
+  /* USER CODE END Bow_Task */
 }
 
 /* USER CODE BEGIN Header_Reload_Task */
@@ -195,7 +196,13 @@ void Bow_Task(void *argument)
 /* USER CODE END Header_Reload_Task */
 void Reload_Task(void *argument)
 {
-  Reload(argument);
+  /* USER CODE BEGIN Reload_Task */
+  /* Infinite loop */
+  for(;;)
+  {
+    osDelay(1);
+  }
+  /* USER CODE END Reload_Task */
 }
 
 /* USER CODE BEGIN Header_Judge_Task */
@@ -205,9 +212,15 @@ void Reload_Task(void *argument)
 * @retval None
 */
 /* USER CODE END Header_Judge_Task */
-void Judge_Thread(void *argument)
+void Judge_Task(void *argument)
 {
-  Judge_Task(argument);
+  /* USER CODE BEGIN Judge_Task */
+  /* Infinite loop */
+  for(;;)
+  {
+    osDelay(1);
+  }
+  /* USER CODE END Judge_Task */
 }
 
 /* Private application code --------------------------------------------------*/
